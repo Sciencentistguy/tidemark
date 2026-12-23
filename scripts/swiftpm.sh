@@ -3,18 +3,21 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 
-cargo=(cargo build --release --quiet --locked --manifest-path Sources/CSensors/Cargo.toml --target-dir .build/cargo)
+target=${$(uname -m)/arm64/aarch64}-apple-darwin
+cargo=(cargo build --release --quiet --locked --target $target)
+cargo+=(--manifest-path Sources/CSensors/Cargo.toml --target-dir .build/cargo)
 if (( $+commands[cargo] )); then
     $cargo
 elif (( $+commands[nix-shell] )); then
-    nix-shell -p cargo rustc --run "$cargo"
+    revision=$(plutil -extract nodes.nixpkgs.locked.rev raw flake.lock)
+    nix-shell -I nixpkgs=https://github.com/NixOS/nixpkgs/archive/$revision.tar.gz -p cargo rustc --run "$cargo"
 else
     echo "Tidemark needs Cargo: see https://rustup.rs" >&2
     exit 1
 fi
 # SwiftPM does not notice when the library changes, so remove whatever was linked with an older one.
-find .build -type f \( -name Tidemark -o -name TidemarkPackageTests \) \
-    ! -newer .build/cargo/release/libcsensors.a -exec rm -f {} +
+find .build -type f \( -name Tidemark -o -name TidemarkPackageTests -o -name TidemarkCoreTests \) \
+    ! -newer .build/cargo/$target/release/libcsensors.a -exec rm -f {} +
 
 command=$1
 shift

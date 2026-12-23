@@ -43,7 +43,8 @@ swiftPackages.stdenv.mkDerivation {
   buildInputs = [ apple-sdk_27 ];
 
   preBuild = ''
-    cargo build --release --offline --manifest-path $cargoRoot/Cargo.toml --target-dir .build/cargo
+    cargo build --release --offline --target aarch64-apple-darwin \
+      --manifest-path $cargoRoot/Cargo.toml --target-dir .build/cargo
   '';
 
   postBuild = ''

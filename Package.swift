@@ -1,6 +1,12 @@
 // swift-tools-version: 6.2
 import PackageDescription
 
+#if arch(arm64)
+let rustTarget = "aarch64-apple-darwin"
+#else
+let rustTarget = "x86_64-apple-darwin"
+#endif
+
 let package = Package(
     name: "Tidemark",
     platforms: [.macOS(.v15)],
@@ -11,7 +17,7 @@ let package = Package(
         .target(
             name: "TidemarkCore",
             dependencies: ["CSensors"],
-            linkerSettings: [.unsafeFlags(["-L\(Context.packageDirectory)/.build/cargo/release"])]
+            linkerSettings: [.unsafeFlags(["-L\(Context.packageDirectory)/.build/cargo/\(rustTarget)/release"])]
         ),
         .executableTarget(name: "Tidemark", dependencies: ["TidemarkCore"]),
         .testTarget(name: "TidemarkCoreTests", dependencies: ["TidemarkCore"]),

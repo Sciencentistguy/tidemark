@@ -139,8 +139,8 @@ struct MonitorPanel: View {
             plot([("Pressure", .memoryPressure)], maximum: 1, format: Format.percent)
         }
         let physical = Double(memory.physical)
-        PanelSection(title: "Used: \(Format.memory(memory.used)) of \(Format.memory(memory.physical))") {
-            chart([("Used", .memoryUsed)], maximum: 1, format: Format.percent)
+        PanelSection(title: "Utilised: \(Format.memory(memory.used)) of \(Format.memory(memory.physical))") {
+            chart([("Utilised", .memoryUsed)], maximum: 1, format: Format.percent)
             Meter(segments: [
                 .init(fraction: Double(memory.app) / physical, color: Theme.first),
                 .init(fraction: Double(memory.wired) / physical, color: Theme.second),
@@ -151,7 +151,7 @@ struct MonitorPanel: View {
             ValueRow(label: "Compressed", value: Format.memory(memory.compressed), color: Theme.third)
             ValueRow(label: "Cached files", value: Format.memory(memory.cached))
             ValueRow(label: "Free", value: Format.memory(memory.free))
-            ValueRow(label: "Swap used", value: Format.memory(memory.swapUsed))
+            ValueRow(label: "Swap utilised", value: Format.memory(memory.swapUsed))
         }
         ProcessList(processes: store.processes) { Format.memory($0.memory) }
     }
@@ -169,7 +169,7 @@ struct MonitorPanel: View {
                     ValueRow(label: volume.name, value: "\(Format.storage(volume.available)) free")
                     Meter(volume.usedFraction, color: volume.usedFraction > 0.9 ? Theme.critical : Theme.first)
                 }
-                .help("\(Format.percent(volume.usedFraction)) of \(Format.storage(volume.capacity)) used")
+                .help("\(Format.percent(volume.usedFraction)) of \(Format.storage(volume.capacity)) utilised")
             }
         }
     }

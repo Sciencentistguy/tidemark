@@ -34,7 +34,9 @@ final class MonitorStore {
         self.preferences = preferences
     }
 
+    /// Begins sampling, or begins again at once so that changed settings take effect.
     func start() {
+        samplingTask?.cancel()
         samplingTask = Task { [weak self] in
             // CPU usage and rates need two readings, so take the first pair quickly.
             await self?.update()

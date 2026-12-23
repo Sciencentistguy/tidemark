@@ -13,9 +13,11 @@ struct CPUReader {
     private let host = mach_host_self()
     private let coreKinds = Self.readCoreKinds()
     private var previous: [Ticks] = []
+    private var lastSample: (sample: CPUSample, time: TimeInterval)?
 
     /// Returns `nil` the first time, as usage is measured between two reads.
-    mutating func read() -> CPUSample? {
+    mutating func read(at time: TimeInterval) -> CPUSample? {
+        if let lastSample, time - lastSample.time < CounterRate.minimumInterval { return lastSample.sample }
         let current = readTicks()
         defer { previous = current }
         guard !current.isEmpty, current.count == previous.count else { return nil }
@@ -27,13 +29,15 @@ struct CPUReader {
         var loads = [Double](repeating: 0, count: 3)
         getloadavg(&loads, 3)
         let bootTime = sysctlValue("kern.boottime", initial: timeval())
-        return CPUSample(
+        let sample = CPUSample(
             user: usages.map(\.user).reduce(0, +) / Double(usages.count),
             system: usages.map(\.system).reduce(0, +) / Double(usages.count),
             cores: cores,
             loadAverages: loads,
             uptime: bootTime.map { Date().timeIntervalSince1970 - Double($0.tv_sec) } ?? 0
         )
+        lastSample = (sample, time)
+        return sample
     }
 
     /// The kernel's 32-bit tick counters wrap, hence the wrapping subtraction.

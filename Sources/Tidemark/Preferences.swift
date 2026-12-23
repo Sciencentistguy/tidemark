@@ -10,11 +10,11 @@ final class Preferences {
         didSet {
             guard settings != oldValue else { return }
             if let data = try? JSONEncoder().encode(settings) { defaults?.set(data, forKey: Self.key) }
-            onChange?()
+            onChange?(oldValue)
         }
     }
 
-    @ObservationIgnored var onChange: (() -> Void)?
+    @ObservationIgnored var onChange: ((_ old: AppSettings) -> Void)?
     @ObservationIgnored private let defaults: UserDefaults?
 
     /// Pass `nil` to use the default settings and never save them.

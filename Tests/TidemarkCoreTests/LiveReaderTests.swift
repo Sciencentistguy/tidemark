@@ -24,6 +24,15 @@ import Testing
         if let battery = snapshot.battery { #expect((0...1).contains(battery.charge)) }
     }
 
+    @Test func cpuSampleHoldsBetweenCloseReadings() async throws {
+        let sampler = SystemSampler()
+        _ = await sampler.sample([.cpu])
+        try await Task.sleep(for: .milliseconds(400))
+        let first = try #require(await sampler.sample([.cpu]).cpu)
+        let second = try #require(await sampler.sample([.cpu]).cpu)
+        #expect(first.total == second.total)
+    }
+
     @Test func closedMonitorsKeepTheirDetails() async {
         let sampler = SystemSampler()
         let monitors: Set<Monitor> = [.sensors, .network, .disk, .battery]

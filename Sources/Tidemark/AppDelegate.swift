@@ -24,8 +24,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         store.onUpdate = { [weak self] in self?.storeDidUpdate() }
-        preferences.onChange = { [weak self] in self?.preferencesDidChange() }
-        preferencesDidChange()
+        preferences.onChange = { [weak self] in self?.preferencesDidChange(from: $0) }
+        updateStatusItems()
         store.start()
     }
 
@@ -39,7 +39,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItems.values.forEach { $0.refresh() }
     }
 
-    private func preferencesDidChange() {
+    private func preferencesDidChange(from old: AppSettings) {
+        updateStatusItems()
+        let new = preferences.settings
+        if new.enabledMonitors != old.enabledMonitors || new.updateInterval != old.updateInterval { store.start() }
+    }
+
+    private func updateStatusItems() {
         let enabled = preferences.settings.enabledMonitors
         for monitor in statusItems.keys where !enabled.contains(monitor) {
             statusItems.removeValue(forKey: monitor)?.remove()

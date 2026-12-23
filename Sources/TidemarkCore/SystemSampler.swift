@@ -16,7 +16,7 @@ public actor SystemSampler {
     public func sample(_ monitors: Set<Monitor>, open: Monitor? = nil) -> Snapshot {
         let time = ProcessInfo.processInfo.systemUptime
         var snapshot = Snapshot()
-        if monitors.contains(.cpu) { snapshot.cpu = cpu.read() }
+        if monitors.contains(.cpu) { snapshot.cpu = cpu.read(at: time) }
         if monitors.contains(.gpu) { snapshot.gpu = gpu.read() }
         if monitors.contains(.memory) { snapshot.memory = memory.read() }
         if monitors.contains(.disk) { snapshot.disk = disk.read(at: time, isOpen: open == .disk) }

@@ -16,8 +16,8 @@ io_connect_t CSensorsSMCOpen(void);
 bool CSensorsSMCRead(io_connect_t connection, const char *key, double *value);
 
 CFTypeRef _Nullable CSensorsThermalClientCreate(void) CF_RETURNS_RETAINED;
-void CSensorsEnumerateTemperatures(
-    CFTypeRef client,
-    void (^handler)(const char *name, double celsius) __attribute__((noescape)));
+CFArrayRef _Nullable CSensorsThermalClientCopySensors(CFTypeRef client) CF_RETURNS_RETAINED;
+CFStringRef _Nullable CSensorsCopyName(CFTypeRef sensor) CF_RETURNS_RETAINED;
+bool CSensorsReadTemperature(CFTypeRef sensor, double *celsius);
 
 CF_ASSUME_NONNULL_END

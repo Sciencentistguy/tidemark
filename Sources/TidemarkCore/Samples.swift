@@ -123,4 +123,15 @@ public struct Snapshot: Sendable {
     public var battery: BatterySample?
 
     public init() {}
+
+    /// Replaces the samples that `other` contains, and keeps the rest.
+    public mutating func merge(_ other: Snapshot) {
+        cpu = other.cpu ?? cpu
+        gpu = other.gpu ?? gpu
+        memory = other.memory ?? memory
+        disk = other.disk ?? disk
+        network = other.network ?? network
+        sensors = other.sensors ?? sensors
+        battery = other.battery ?? battery
+    }
 }

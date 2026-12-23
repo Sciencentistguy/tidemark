@@ -41,7 +41,8 @@ build/Tidemark.app/Contents/MacOS/Tidemark --render-previews previews
 
 - `CSensors` is a C shim for the SMC and the private HID temperature interface.
 - `TidemarkCore` holds the readers, history, and formatting. `SystemSampler` is an actor that owns the
-  readers, and samples only the monitors that are visible.
+  readers, and samples only the monitors that are visible. While a dropdown is closed,
+  its details are refreshed every 30 seconds, because only the menu bar figures need to be current.
 - `Tidemark` is the app. AppKit manages the menu bar items, and SwiftUI draws the dropdowns and settings.
 
 Top processes come from `/usr/bin/top`, which runs only while the CPU or memory dropdown is open. An ordinary app cannot

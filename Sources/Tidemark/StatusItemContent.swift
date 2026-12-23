@@ -12,14 +12,21 @@ struct StatusItemContent: Equatable {
     private var lines: [String] = []
     /// Reserves room for values that change often, so that items to the left do not keep shifting.
     private var widestLine = ""
-    let accessibilityLabel: String
+
+    @MainActor private static let clockFormatter = DateFormatter()
+
+    /// Kept apart from the content because it can change while the item looks the same.
+    @MainActor
+    static func accessibilityLabel(for monitor: Monitor, store: MonitorStore, settings: AppSettings) -> String {
+        let text = text(for: monitor, snapshot: store.snapshot, settings: settings, now: .now)
+        return "\(monitor.title): \(text.lines.joined(separator: ", "))"
+    }
 
     @MainActor
     init(monitor: Monitor, store: MonitorStore, settings: AppSettings, now: Date = .now) {
         let style = settings[monitor]
         let snapshot = store.snapshot
         let text = Self.text(for: monitor, snapshot: snapshot, settings: settings, now: now)
-        accessibilityLabel = "\(monitor.title): \(text.lines.joined(separator: ", "))"
 
         if style.showsText {
             lines = text.lines
@@ -33,6 +40,7 @@ struct StatusItemContent: Equatable {
         }
     }
 
+    @MainActor
     private static func text(
         for monitor: Monitor, snapshot: Snapshot, settings: AppSettings, now: Date
     ) -> (lines: [String], widest: String) {
@@ -59,9 +67,8 @@ struct StatusItemContent: Equatable {
             return ([text], "")
         case .battery: return ([snapshot.battery.map { Format.percent($0.charge) } ?? "–"], "")
         case .clock:
-            let formatter = DateFormatter()
-            formatter.dateFormat = settings.clockFormat
-            return ([formatter.string(from: now)], "")
+            if clockFormatter.dateFormat != settings.clockFormat { clockFormatter.dateFormat = settings.clockFormat }
+            return ([clockFormatter.string(from: now)], "")
         }
     }
 

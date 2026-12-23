@@ -9,18 +9,28 @@ struct NetworkReader {
 
     private var rates: [String: Rates] = [:]
     private var displayNames: [String: String] = [:]
+    private var addresses: [String: [String]] = [:]
+    private var primary: String?
+    private var schedule = DetailSchedule()
 
-    mutating func read(at time: TimeInterval) -> NetworkSample {
-        let addresses = readAddresses()
-        let primary = readPrimaryInterface()
+    mutating func read(at time: TimeInterval, isOpen: Bool) -> NetworkSample {
         let counters = readCounters()
         // Looking up names is slow, so only do it when an interface appears.
         if counters.keys.contains(where: { rates[$0] == nil }) { displayNames = readDisplayNames() }
-        let interfaces = counters.compactMap { name, counters -> NetworkSample.Interface? in
-            var rate = rates[name] ?? Rates()
-            let download = rate.download.update(counters.received, at: time)
-            let upload = rate.upload.update(counters.sent, at: time)
-            rates[name] = rate
+        let current = counters.map { name, counters in
+            let download = rates[name, default: Rates()].download.update(counters.received, at: time)
+            let upload = rates[name, default: Rates()].upload.update(counters.sent, at: time)
+            return (name: name, counters: counters, download: download, upload: upload)
+        }
+
+        // Traffic on an interface with no known address means that it has just connected.
+        let hasNewConnection = current.contains { $0.download + $0.upload > 0 && addresses[$0.name] == nil }
+        if schedule.isDue(at: time, isOpen: isOpen || hasNewConnection) {
+            addresses = readAddresses()
+            primary = readPrimaryInterface()
+        }
+
+        let interfaces = current.compactMap { name, counters, download, upload -> NetworkSample.Interface? in
             guard let addresses = addresses[name] else { return nil }
             return NetworkSample.Interface(
                 id: name, name: displayNames[name] ?? name, addresses: addresses, isPrimary: name == primary,

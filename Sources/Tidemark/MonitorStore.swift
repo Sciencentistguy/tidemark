@@ -5,7 +5,7 @@ import TidemarkCore
 enum Metric: Hashable {
     case cpuUser, cpuSystem, cpuTotal, gpu, memoryPressure
     case diskRead, diskWrite, networkDown, networkUp
-    case temperature, power, charge
+    case temperature, charge
 }
 
 @MainActor @Observable
@@ -17,7 +17,11 @@ final class MonitorStore {
 
     /// The monitor whose dropdown is open.
     var openMonitor: Monitor? {
-        didSet { if openMonitor != oldValue { restartProcessSampling() } }
+        didSet {
+            guard openMonitor != oldValue else { return }
+            restartProcessSampling()
+            refreshDetails()
+        }
     }
 
     @ObservationIgnored var onUpdate: (() -> Void)?
@@ -48,7 +52,7 @@ final class MonitorStore {
 
     func update() async {
         let monitors = preferences.settings.enabledMonitors.union(openMonitor.map { [$0] } ?? [])
-        let snapshot = await sampler.sample(monitors)
+        let snapshot = await sampler.sample(monitors, open: openMonitor)
         self.snapshot = snapshot
         lastUpdate = .now
         record(snapshot, at: lastUpdate)
@@ -67,11 +71,19 @@ final class MonitorStore {
             .networkDown: snapshot.network?.downloadRate,
             .networkUp: snapshot.network?.uploadRate,
             .temperature: snapshot.sensors?.headlineTemperature,
-            .power: snapshot.sensors?.systemPower,
             .charge: snapshot.battery?.charge,
         ]
         for case let (metric, value?) in values {
             histories[metric, default: MetricHistory()].append(value, at: date)
+        }
+    }
+
+    /// Brings a dropdown up to date as it opens, as its details are rarely refreshed while it is closed.
+    private func refreshDetails() {
+        guard let monitor = openMonitor, monitor != .cpu else { return }
+        Task {
+            let details = await sampler.sample([monitor], open: monitor)
+            snapshot.merge(details)
         }
     }
 

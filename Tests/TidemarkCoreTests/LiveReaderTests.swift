@@ -24,6 +24,18 @@ import Testing
         if let battery = snapshot.battery { #expect((0...1).contains(battery.charge)) }
     }
 
+    @Test func closedMonitorsKeepTheirDetails() async {
+        let sampler = SystemSampler()
+        let monitors: Set<Monitor> = [.sensors, .network, .disk, .battery]
+        let first = await sampler.sample(monitors)
+        let second = await sampler.sample(monitors)
+        #expect(second.sensors?.temperatures.map(\.group) == first.sensors?.temperatures.map(\.group))
+        #expect(second.sensors?.fans.count == first.sensors?.fans.count)
+        #expect(second.network?.interfaces.map(\.addresses) == first.network?.interfaces.map(\.addresses))
+        #expect(second.disk?.volumes.map(\.id) == first.disk?.volumes.map(\.id))
+        #expect(second.battery?.health == first.battery?.health)
+    }
+
     @Test func onlyRequestedMonitorsAreSampled() async {
         let snapshot = await SystemSampler().sample([.memory])
         #expect(snapshot.memory != nil)

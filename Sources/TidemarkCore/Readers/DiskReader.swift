@@ -1,30 +1,42 @@
 import Foundation
+import IOKit
 
 struct DiskReader {
     private var readRate = CounterRate()
     private var writeRate = CounterRate()
+    private var schedule = DetailSchedule()
+    private var volumes: [DiskSample.Volume] = []
+    private var isDiskImage: [UInt64: Bool] = [:]
 
-    mutating func read(at time: TimeInterval) -> DiskSample {
+    mutating func read(at time: TimeInterval, isOpen: Bool) -> DiskSample {
+        if schedule.isDue(at: time, isOpen: isOpen) { volumes = readVolumes() }
         let totals = readTotals()
         return DiskSample(
             readRate: readRate.update(totals.read, at: time),
             writeRate: writeRate.update(totals.written, at: time),
-            volumes: readVolumes()
+            volumes: volumes
         )
     }
 
-    private func readTotals() -> (read: UInt64, written: UInt64) {
+    private mutating func readTotals() -> (read: UInt64, written: UInt64) {
         var totals: (read: UInt64, written: UInt64) = (0, 0)
         Registry.forEachService(matching: "IOBlockStorageDriver") { entry in
             // Disk images are backed by a physical disk, so counting them would double their traffic.
-            let transport = Registry.ancestorProperty("Protocol Characteristics", of: entry, as: [String: Any].self)
-            guard transport?["Physical Interconnect"] as? String != "Virtual Interface",
+            let id = Registry.id(of: entry)
+            let isImage = isDiskImage[id] ?? Self.isBackedByDiskImage(entry)
+            isDiskImage[id] = isImage
+            guard !isImage,
                   let statistics = Registry.property("Statistics", of: entry, as: [String: Any].self)
             else { return }
             totals.read += (statistics["Bytes (Read)"] as? NSNumber)?.uint64Value ?? 0
             totals.written += (statistics["Bytes (Write)"] as? NSNumber)?.uint64Value ?? 0
         }
         return totals
+    }
+
+    private static func isBackedByDiskImage(_ entry: io_registry_entry_t) -> Bool {
+        let transport = Registry.ancestorProperty("Protocol Characteristics", of: entry, as: [String: Any].self)
+        return transport?["Physical Interconnect"] as? String == "Virtual Interface"
     }
 
     private func readVolumes() -> [DiskSample.Volume] {

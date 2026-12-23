@@ -32,11 +32,14 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     }
 
     func refresh() {
+        // Redrawing an item costs far more than sampling it, so only do it when someone could see a difference.
+        guard CGDisplayIsAsleep(CGMainDisplayID()) == 0 else { return }
+        let label = StatusItemContent.accessibilityLabel(for: monitor, store: store, settings: preferences.settings)
+        if label != item.button?.accessibilityLabel() { item.button?.setAccessibilityLabel(label) }
         let content = StatusItemContent(monitor: monitor, store: store, settings: preferences.settings)
         guard content != displayed else { return }
         displayed = content
         item.button?.image = content.image()
-        item.button?.setAccessibilityLabel(content.accessibilityLabel)
     }
 
     @objc private func togglePopover() {

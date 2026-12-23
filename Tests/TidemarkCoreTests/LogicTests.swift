@@ -43,6 +43,25 @@ private let epoch = Date(timeIntervalSince1970: 1_800_000_000)
         #expect(rate.update(150, at: 15) == 100)
     }
 
+    @Test func rateHoldsBetweenCloseReadings() {
+        var rate = CounterRate()
+        _ = rate.update(0, at: 10)
+        #expect(rate.update(200, at: 12) == 100)
+        #expect(rate.update(5000, at: 12.1) == 100)
+        #expect(rate.update(400, at: 14) == 100)
+    }
+
+    @Test func detailsRefreshAlwaysWhenOpenAndOccasionallyWhenClosed() {
+        var schedule = DetailSchedule()
+        let readings: [(TimeInterval, isOpen: Bool, isDue: Bool)] = [
+            (100, false, true), (102, false, false), (104, true, true), (133, false, false), (134, false, true),
+        ]
+        for (time, isOpen, expected) in readings {
+            let isDue = schedule.isDue(at: time, isOpen: isOpen)
+            #expect(isDue == expected, "at \(time)s")
+        }
+    }
+
     @Test func cpuTicksWrap() {
         let old = CPUReader.Ticks(user: .max - 9, system: 0, idle: 0, nice: 0)
         let new = CPUReader.Ticks(user: 20, system: 20, idle: 45, nice: 5)

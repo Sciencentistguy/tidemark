@@ -37,23 +37,25 @@ CFTypeRef CSensorsThermalClientCreate(void) {
     return client;
 }
 
-void CSensorsEnumerateTemperatures(CFTypeRef client, void (^handler)(const char *, double)) {
-    CFArrayRef services =
-        IOHIDEventSystemClientCopyServices((IOHIDEventSystemClientRef)(uintptr_t)client);
-    if (!services) return;
+CFArrayRef CSensorsThermalClientCopySensors(CFTypeRef client) {
+    return IOHIDEventSystemClientCopyServices((IOHIDEventSystemClientRef)(uintptr_t)client);
+}
 
-    for (CFIndex index = 0; index < CFArrayGetCount(services); index++) {
-        IOHIDServiceClientRef service =
-            (IOHIDServiceClientRef)(uintptr_t)CFArrayGetValueAtIndex(services, index);
-        CFTypeRef name = IOHIDServiceClientCopyProperty(service, CFSTR("Product"));
-        IOHIDEventRef event = IOHIDServiceClientCopyEvent(service, kTemperatureEventType, 0, 0);
-        char buffer[128];
-        if (name && event && CFGetTypeID(name) == CFStringGetTypeID() &&
-            CFStringGetCString(name, buffer, sizeof(buffer), kCFStringEncodingUTF8)) {
-            handler(buffer, IOHIDEventGetFloatValue(event, kTemperatureField));
-        }
-        if (event) CFRelease(event);
-        if (name) CFRelease(name);
+CFStringRef CSensorsCopyName(CFTypeRef sensor) {
+    CFTypeRef name =
+        IOHIDServiceClientCopyProperty((IOHIDServiceClientRef)(uintptr_t)sensor, CFSTR("Product"));
+    if (name && CFGetTypeID(name) != CFStringGetTypeID()) {
+        CFRelease(name);
+        return NULL;
     }
-    CFRelease(services);
+    return name;
+}
+
+bool CSensorsReadTemperature(CFTypeRef sensor, double *celsius) {
+    IOHIDEventRef event = IOHIDServiceClientCopyEvent(
+        (IOHIDServiceClientRef)(uintptr_t)sensor, kTemperatureEventType, 0, 0);
+    if (!event) return false;
+    *celsius = IOHIDEventGetFloatValue(event, kTemperatureField);
+    CFRelease(event);
+    return true;
 }

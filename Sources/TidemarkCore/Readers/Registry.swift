@@ -18,6 +18,12 @@ enum Registry {
         forEachEntry(in: iterator, body)
     }
 
+    static func id(of entry: io_registry_entry_t) -> UInt64 {
+        var id: UInt64 = 0
+        IORegistryEntryGetRegistryEntryID(entry, &id)
+        return id
+    }
+
     static func property<Value>(_ key: String, of entry: io_registry_entry_t, as type: Value.Type = Value.self) -> Value? {
         IORegistryEntryCreateCFProperty(entry, key as CFString, kCFAllocatorDefault, 0)?.takeRetainedValue() as? Value
     }

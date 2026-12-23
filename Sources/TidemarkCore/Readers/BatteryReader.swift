@@ -8,8 +8,11 @@ struct BatteryReader {
         var power: Double?
     }
 
+    private var details = Details()
+    private var schedule = DetailSchedule()
+
     /// Returns `nil` on Macs without a battery.
-    func read() -> BatterySample? {
+    mutating func read(at time: TimeInterval, isOpen: Bool) -> BatterySample? {
         guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
               let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef]
         else { return nil }
@@ -23,7 +26,7 @@ struct BatteryReader {
 
         let isCharging = battery[kIOPSIsChargingKey] as? Bool ?? false
         let minutes = battery[isCharging ? kIOPSTimeToFullChargeKey : kIOPSTimeToEmptyKey] as? Double ?? 0
-        let details = readDetails()
+        if schedule.isDue(at: time, isOpen: isOpen) { details = readDetails() }
         return BatterySample(
             charge: current / maximum,
             isCharging: isCharging,

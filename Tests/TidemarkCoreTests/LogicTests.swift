@@ -79,7 +79,8 @@ private let epoch = Date(timeIntervalSince1970: 1_800_000_000)
     private func snapshot(memoryUsed percent: UInt64) -> Snapshot {
         var snapshot = Snapshot()
         snapshot.memory = MemorySample(
-            physical: 100, app: percent, wired: 0, compressed: 0, cached: 0, swapUsed: 0, pressure: .normal
+            physical: 100, app: percent, wired: 0, compressed: 0, cached: 0, swapUsed: 0,
+            pressure: nil, pressureLevel: .normal
         )
         return snapshot
     }

@@ -54,7 +54,7 @@ struct MonitorPanel: View {
         return switch monitor {
         case .cpu: snapshot.cpu.map { Format.percent($0.total) }
         case .gpu: snapshot.gpu.map { Format.percent($0.usage) }
-        case .memory: snapshot.memory.map { Format.percent($0.usedFraction) }
+        case .memory: snapshot.memory?.pressure.map(Format.percent)
         case .sensors: snapshot.sensors?.headlineTemperature.map(temperature)
         case .battery: snapshot.battery.map { Format.percent($0.charge) }
         case .disk, .network, .clock: nil
@@ -126,9 +126,11 @@ struct MonitorPanel: View {
 
     @ViewBuilder
     private func memoryContent(_ memory: MemorySample) -> some View {
-        chart([("Used", .memory)], maximum: 1, format: Format.percent)
+        PanelSection(title: "Pressure: \(memory.pressureLevel.rawValue.lowercased())") {
+            chart([("Pressure", .memoryPressure)], maximum: 1, format: Format.percent)
+        }
         let physical = Double(memory.physical)
-        VStack(spacing: 6) {
+        PanelSection(title: "Used: \(Format.memory(memory.used)) of \(Format.memory(memory.physical))") {
             Meter(segments: [
                 .init(fraction: Double(memory.app) / physical, color: Theme.first),
                 .init(fraction: Double(memory.wired) / physical, color: Theme.second),
@@ -140,7 +142,6 @@ struct MonitorPanel: View {
             ValueRow(label: "Cached files", value: Format.memory(memory.cached))
             ValueRow(label: "Free", value: Format.memory(memory.free))
             ValueRow(label: "Swap used", value: Format.memory(memory.swapUsed))
-            ValueRow(label: "Pressure", value: memory.pressure.rawValue)
         }
         ProcessList(processes: store.processes) { Format.memory($0.memory) }
     }

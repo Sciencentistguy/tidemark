@@ -17,6 +17,7 @@ import Testing
 
         let memory = try #require(snapshot.memory)
         #expect(memory.used > 0 && memory.used <= memory.physical)
+        #expect((0...1).contains(try #require(memory.pressure)))
 
         let startup = try #require(snapshot.disk?.startupVolume)
         #expect((0...1).contains(startup.usedFraction))

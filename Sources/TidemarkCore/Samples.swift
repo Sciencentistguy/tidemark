@@ -27,7 +27,7 @@ public struct GPUSample: Sendable {
 }
 
 public struct MemorySample: Sendable {
-    public enum Pressure: String, Sendable { case normal = "Normal", warning = "Warning", critical = "Critical" }
+    public enum PressureLevel: String, Sendable { case normal = "Normal", warning = "Warning", critical = "Critical" }
 
     public let physical: UInt64
     public let app: UInt64
@@ -35,7 +35,9 @@ public struct MemorySample: Sendable {
     public let compressed: UInt64
     public let cached: UInt64
     public let swapUsed: UInt64
-    public let pressure: Pressure
+    /// The share of memory that the kernel could not readily reclaim, from 0 to 1.
+    public let pressure: Double?
+    public let pressureLevel: PressureLevel
 
     public var used: UInt64 { min(app + wired + compressed, physical) }
     public var free: UInt64 { physical - min(used + cached, physical) }

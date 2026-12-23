@@ -45,7 +45,7 @@ struct StatusItemContent: Equatable {
         switch monitor {
         case .cpu: return ([snapshot.cpu.map { Format.percent($0.total) } ?? "–"], "100%")
         case .gpu: return ([snapshot.gpu.map { Format.percent($0.usage) } ?? "–"], "100%")
-        case .memory: return ([snapshot.memory.map { Format.percent($0.usedFraction) } ?? "–"], "100%")
+        case .memory: return ([snapshot.memory?.pressure.map(Format.percent) ?? "–"], "100%")
         case .disk:
             return rates(("R", snapshot.disk?.readRate), ("W", snapshot.disk?.writeRate), inBits: false)
         case .network:
@@ -79,7 +79,7 @@ struct StatusItemContent: Equatable {
         return switch monitor {
         case .cpu: values(.cpuTotal)
         case .gpu: values(.gpu)
-        case .memory: values(.memory)
+        case .memory: values(.memoryPressure)
         case .disk: scaled(.diskRead, .diskWrite)
         case .network: scaled(.networkDown, .networkUp)
         case .sensors: values(.temperature).map { min(max(($0 - 20) / 90, 0), 1) }

@@ -7,7 +7,7 @@ code and artwork, and is not affiliated with Bjango.
 | --- | --- | --- |
 | CPU | Usage | User and system history, each core, top processes, load average, uptime |
 | GPU | Usage | History, renderer, tiler, memory in use |
-| Memory | Usage | History, breakdown, swap, pressure, top processes |
+| Memory | Pressure | Pressure history, usage breakdown, swap, top processes |
 | Disks | Read and write speed | History, space on each volume |
 | Network | Upload and download speed | History, addresses, totals for each interface |
 | Sensors | Hottest processor temperature | History, temperatures, fan speeds, system power |

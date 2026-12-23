@@ -24,11 +24,12 @@ struct MemoryReader {
             compressed: UInt64(statistics.compressor_page_count) * pageSize,
             cached: (UInt64(statistics.external_page_count) + purgeable) * pageSize,
             swapUsed: sysctlValue("vm.swapusage", initial: xsw_usage())?.xsu_used ?? 0,
-            pressure: readPressure()
+            pressure: sysctlValue("kern.memorystatus_level", initial: Int32(0)).map { 1 - Double($0) / 100 },
+            pressureLevel: readPressureLevel()
         )
     }
 
-    private func readPressure() -> MemorySample.Pressure {
+    private func readPressureLevel() -> MemorySample.PressureLevel {
         switch sysctlValue("kern.memorystatus_vm_pressure_level", initial: Int32(1)) {
         case 4: .critical
         case 2: .warning

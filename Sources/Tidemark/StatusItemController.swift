@@ -1,0 +1,82 @@
+import AppKit
+import SwiftUI
+import TidemarkCore
+
+@MainActor
+final class StatusItemController: NSObject, NSPopoverDelegate {
+    private let monitor: Monitor
+    private let store: MonitorStore
+    private let preferences: Preferences
+    private let openSettings: () -> Void
+    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    private var popover: NSPopover?
+    private var clockTask: Task<Void, Never>?
+    private var displayed: StatusItemContent?
+
+    init(monitor: Monitor, store: MonitorStore, preferences: Preferences, openSettings: @escaping () -> Void) {
+        self.monitor = monitor
+        self.store = store
+        self.preferences = preferences
+        self.openSettings = openSettings
+        super.init()
+        item.autosaveName = "tidemark.\(monitor.rawValue)"
+        item.button?.target = self
+        item.button?.action = #selector(togglePopover)
+        if monitor == .clock { startClock() }
+    }
+
+    func remove() {
+        clockTask?.cancel()
+        popover?.close()
+        NSStatusBar.system.removeStatusItem(item)
+    }
+
+    func refresh() {
+        let content = StatusItemContent(monitor: monitor, store: store, settings: preferences.settings)
+        guard content != displayed else { return }
+        displayed = content
+        item.button?.image = content.image()
+        item.button?.setAccessibilityLabel(content.accessibilityLabel)
+    }
+
+    @objc private func togglePopover() {
+        if let popover {
+            popover.close()
+            return
+        }
+        guard let button = item.button else { return }
+        store.openMonitor = monitor
+
+        let view = MonitorPanel(monitor: monitor, store: store, preferences: preferences) { [weak self] in
+            self?.popover?.close()
+            self?.openSettings()
+        }
+        let controller = NSHostingController(rootView: view)
+        controller.sizingOptions = .preferredContentSize
+        let popover = NSPopover()
+        popover.contentViewController = controller
+        popover.behavior = .transient
+        popover.delegate = self
+        self.popover = popover
+        NSApp.activate()
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        popover = nil
+        // Another item's dropdown may already have opened.
+        if store.openMonitor == monitor { store.openMonitor = nil }
+    }
+
+    /// Ticks on the second, independently of the sampling interval.
+    private func startClock() {
+        clockTask = Task { [weak self] in
+            while !Task.isCancelled {
+                let now = Date.now.timeIntervalSince1970
+                try? await Task.sleep(for: .seconds(now.rounded(.up) - now + 0.01), tolerance: .milliseconds(20))
+                self?.refresh()
+            }
+        }
+    }
+}

@@ -73,6 +73,10 @@ nix build github:Sciencentistguy/tidemark
 To install it with nix-darwin, add the flake as an input and `inputs.tidemark.packages.aarch64-darwin.tidemark` to
 `environment.systemPackages`.
 
+Turn on "Open at login" only in an installed copy outside the Nix store, such as the one nix-darwin puts in
+`/Applications/Nix Apps`. macOS ties the login item to the signature of the copy that registered it, so registering a
+copy started with `nix run` can stop the installed one from opening at login.
+
 <details>
 <summary>Signing the Nix build with your own identity</summary>
 

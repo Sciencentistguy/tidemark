@@ -107,10 +107,7 @@ struct StatusItemContent: Equatable {
         let texts = lines.map { NSAttributedString(string: $0, attributes: attributes) }
         let widest = NSAttributedString(string: widestLine, attributes: attributes)
         let textWidth = ceil((texts + [widest]).map { $0.size().width }.max() ?? 0)
-        let symbol = symbolName.flatMap { name in
-            NSImage(systemSymbolName: name, accessibilityDescription: nil)?
-                .withSymbolConfiguration(.init(pointSize: 12.5, weight: .medium))
-        }
+        let symbol = symbolName.flatMap { MonitorIcon.image(named: $0, pointSize: 12.5) }
 
         var widths: [Double] = []
         if let symbol { widths.append(symbol.size.width) }

@@ -19,7 +19,7 @@ public enum Monitor: String, CaseIterable, Codable, CodingKeyRepresentable, Iden
     public var symbolName: String {
         switch self {
         case .cpu: "cpu"
-        case .gpu: "square.3.layers.3d"
+        case .gpu: "tidemark.graphicscard"
         case .memory: "memorychip"
         case .disk: "internaldrive"
         case .network: "network"

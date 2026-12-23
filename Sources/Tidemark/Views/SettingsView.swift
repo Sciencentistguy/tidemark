@@ -51,7 +51,7 @@ private struct MenuBarSettings: View {
                         }
                     } label: {
                         HStack {
-                            Image(systemName: monitor.symbolName).frame(width: 24)
+                            MonitorImage(monitor: monitor).frame(width: 24)
                             Text(monitor.title)
                         }
                     }

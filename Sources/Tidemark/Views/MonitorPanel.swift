@@ -26,7 +26,7 @@ struct MonitorPanel: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline) {
-            Label(monitor.title, systemImage: monitor.symbolName).font(.headline)
+            Label { Text(monitor.title) } icon: { MonitorImage(monitor: monitor) }.font(.headline)
             Spacer()
             if let headline {
                 Text(headline).font(.title2.weight(.semibold)).monospacedDigit()

@@ -1,6 +1,6 @@
 use std::{
     ffi::{CStr, c_char},
-    mem::size_of,
+    mem::{offset_of, size_of},
     ptr::from_ref,
 };
 
@@ -59,7 +59,20 @@ struct Message {
     bytes: [u8; 32],
 }
 
-const _: () = assert!(size_of::<Message>() == 80, "layout must match the AppleSMC driver");
+// The layout must match the AppleSMC driver.
+const _: () = {
+    assert!(size_of::<Message>() == 80);
+    assert!(offset_of!(Message, key) == 0);
+    assert!(offset_of!(Message, version) == 4);
+    assert!(offset_of!(Message, power_limits) == 12);
+    assert!(offset_of!(Message, key_info.data_size) == 28);
+    assert!(offset_of!(Message, key_info.data_type) == 32);
+    assert!(offset_of!(Message, result) == 40);
+    assert!(offset_of!(Message, status) == 41);
+    assert!(offset_of!(Message, command) == 42);
+    assert!(offset_of!(Message, data32) == 44);
+    assert!(offset_of!(Message, bytes) == 48);
+};
 
 impl Message {
     fn send(&self, connection: io_connect_t) -> Option<Message> {

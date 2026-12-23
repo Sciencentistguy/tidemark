@@ -1,9 +1,10 @@
 // Draws the app icon: a tide rising past the marks on a gauge.
-// Usage: swift scripts/make-icon.swift <output.iconset>
+// Usage: swift scripts/make-icon.swift <output.icns>
 import AppKit
+import ImageIO
+import UniformTypeIdentifiers
 
-let output = URL(filePath: CommandLine.arguments[1], directoryHint: .isDirectory)
-try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+let output = URL(filePath: CommandLine.arguments[1])
 
 func wave(baseline: Double, amplitude: Double, phase: Double, in rect: NSRect) -> NSBezierPath {
     let path = NSBezierPath()
@@ -36,20 +37,21 @@ func drawIcon() {
     wave(baseline: 400, amplitude: 56, phase: 3.4, in: tile).fill()
 }
 
-for points in [16, 32, 128, 256, 512] {
-    for scale in [1, 2] {
-        let pixels = points * scale
-        let bitmap = NSBitmapImageRep(
-            bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4,
-            hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
-        )!
-        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
-        let transform = NSAffineTransform()
-        transform.scale(by: Double(pixels) / 1024)
-        transform.concat()
-        drawIcon()
-        let suffix = scale == 2 ? "@2x" : ""
-        try bitmap.representation(using: .png, properties: [:])!
-            .write(to: output.appending(path: "icon_\(points)x\(points)\(suffix).png"))
-    }
+let sizes = [16, 32, 128, 256, 512].flatMap { [($0, 1), ($0, 2)] }
+let icon = CGImageDestinationCreateWithURL(output as CFURL, UTType.icns.identifier as CFString, sizes.count, nil)!
+for (points, scale) in sizes {
+    let pixels = points * scale
+    let bitmap = NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4,
+        hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+    )!
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+    let transform = NSAffineTransform()
+    transform.scale(by: Double(pixels) / 1024)
+    transform.concat()
+    drawIcon()
+    // The resolution tells a 32-pixel icon from a 16-point one at double scale.
+    let resolution = [kCGImagePropertyDPIWidth: 72 * scale, kCGImagePropertyDPIHeight: 72 * scale]
+    CGImageDestinationAddImage(icon, bitmap.cgImage!, resolution as CFDictionary)
 }
+guard CGImageDestinationFinalize(icon) else { fatalError("Could not write \(output.path)") }

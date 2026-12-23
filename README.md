@@ -28,6 +28,26 @@ scripts/bundle.sh                # builds build/Tidemark.app
 scripts/swiftpm.sh test          # runs the tests
 ```
 
+### With Nix
+
+```sh
+nix run                          # builds and runs the app
+nix build                        # builds result/Applications/Tidemark.app
+```
+
+To install it with nix-darwin, add the flake as an input and `inputs.tidemark.packages.aarch64-darwin.tidemark` to
+`environment.systemPackages`.
+
+The Nix build is signed ad hoc, so its signature changes with every build. The bundle is self-contained, so a copy of it
+outside the store can be signed again with a lasting identity:
+
+```sh
+cp -R result/Applications/Tidemark.app . && chmod -R u+w Tidemark.app
+codesign --force --deep --preserve-metadata=entitlements,flags --sign "My Identity" Tidemark.app
+```
+
+### Installing
+
 Move `Tidemark.app` to `/Applications` before turning on "Open at login". The app is signed ad hoc unless
 `CODESIGN_IDENTITY` is set.
 

@@ -17,6 +17,8 @@ const HANDLE_EVENT: u32 = 2;
 const READ_BYTES: u8 = 5;
 const READ_KEY_INFO: u8 = 9;
 
+// Padding is explicit so that no uninitialised bytes are sent to the driver.
+
 #[repr(C)]
 #[derive(Default)]
 struct Version {
@@ -25,6 +27,7 @@ struct Version {
     build: u8,
     reserved: u8,
     release: u16,
+    padding: [u8; 2],
 }
 
 #[repr(C)]
@@ -43,6 +46,7 @@ struct KeyInfo {
     data_size: u32,
     data_type: u32,
     attributes: u8,
+    padding: [u8; 3],
 }
 
 #[repr(C)]
@@ -55,6 +59,7 @@ struct Message {
     result: u8,
     status: u8,
     command: u8,
+    padding: u8,
     data32: u32,
     bytes: [u8; 32],
 }

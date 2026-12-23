@@ -1,7 +1,38 @@
-# Tidemark
+<div align="center">
+  <img src="docs/images/icon.png" alt="" width="128" height="128">
+  <h1>Tidemark</h1>
+  <p>A system monitor for the macOS menu bar.</p>
+  <p>
+    <a href="#installation">Installation</a>
+    &nbsp;·&nbsp; <a href="#development">Development</a>
+    &nbsp;·&nbsp; macOS 15 or later, Apple silicon
+  </p>
+  <img src="docs/images/menu-bar.png" alt="Tidemark's menu bar items: CPU, GPU, memory, disks, network, sensors, battery, and clock" width="810">
+</div>
 
-A system monitor for the macOS menu bar, in the spirit of iStat Menus. It is an independent project with its own
-code and artwork, and is not affiliated with Bjango.
+<br>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/gpu-dark.png">
+    <img src="docs/images/gpu-light.png" alt="GPU dropdown, with a usage chart, renderer, tiler, and memory in use" width="260">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/sensors-dark.png">
+    <img src="docs/images/sensors-light.png" alt="Sensors dropdown, with a temperature chart, temperatures, fan speeds, and system power" width="260">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/clock-dark.png">
+    <img src="docs/images/clock-light.png" alt="Clock dropdown, with a calendar and world clocks" width="260">
+  </picture>
+</p>
+
+## Features
+
+- **Show only what you want.** Turn each item on or off, and give it an icon, a graph, text, or any combination.
+- **Look back.** Charts cover the last 3 minutes, hour, or 24 hours, and show exact values on hover.
+- **Light on resources.** Only the monitors you can see are sampled, and closed dropdowns refresh their details less often.
+- **Completely Private.** Tidemark makes no network requests, and runs as a regular user.
 
 | Item | Menu bar | Dropdown |
 | --- | --- | --- |
@@ -14,42 +45,65 @@ code and artwork, and is not affiliated with Bjango.
 | Battery | Charge | History, time remaining, maximum capacity, cycle count |
 | Clock | Date and time | Calendar, world clocks |
 
-Each item can show an icon, a graph, text, or any combination. Charts cover the last 3 minutes, hour, or 24 hours, and
-show exact values on hover.
+## Installation
 
-Tidemark makes no network requests, and does not need administrator rights.
+Tidemark can be built with the bundled script, or with Nix.
 
-## Building
+### From source
 
-Requires macOS 15 or later, Apple silicon, and Swift 6.2 or later. The Command Line Tools are enough; Xcode is not needed.
+You need Swift 6.2 or later. The Command Line Tools are enough; Xcode is not needed.
 
 ```sh
+git clone https://github.com/Sciencentistguy/tidemark.git
+cd tidemark
 scripts/bundle.sh                # builds build/Tidemark.app
-scripts/swiftpm.sh test          # runs the tests
 ```
+
+Move `Tidemark.app` to `/Applications` before turning on "Open at login". The app is signed ad hoc unless
+`CODESIGN_IDENTITY` is set.
 
 ### With Nix
 
+This repo is a flake. To try it without installing:
+
 ```sh
-nix run                          # builds and runs the app
-nix build                        # builds result/Applications/Tidemark.app
+nix run github:Sciencentistguy/tidemark
 ```
+
+To build it using nix:
+```sh
+nix build github:Sciencentistguy/tidemark
+```
+
 
 To install it with nix-darwin, add the flake as an input and `inputs.tidemark.packages.aarch64-darwin.tidemark` to
 `environment.systemPackages`.
+
+<details>
+<summary>Signing the Nix build with your own identity</summary>
 
 The Nix build is signed ad hoc, so its signature changes with every build. The bundle is self-contained, so a copy of it
 outside the store can be signed again with a lasting identity:
 
 ```sh
+nix build                        # builds result/Applications/Tidemark.app
 cp -R result/Applications/Tidemark.app . && chmod -R u+w Tidemark.app
 codesign --force --deep --preserve-metadata=entitlements,flags --sign "My Identity" Tidemark.app
 ```
 
-### Installing
+</details>
 
-Move `Tidemark.app` to `/Applications` before turning on "Open at login". The app is signed ad hoc unless
-`CODESIGN_IDENTITY` is set.
+## Limitations
+
+- History is kept in memory, so it restarts with the app.
+- There is no weather, fan control, or public IP address lookup.
+- Temperatures use a private interface, which could break in a future macOS update.
+
+## Development
+
+```sh
+scripts/swiftpm.sh test          # runs the tests
+```
 
 To check the interface without opening it, render every view to PNG files using live data:
 
@@ -57,7 +111,7 @@ To check the interface without opening it, render every view to PNG files using 
 build/Tidemark.app/Contents/MacOS/Tidemark --render-previews previews
 ```
 
-## Design
+### Design
 
 - `CSensors` is a C shim for the SMC and the private HID temperature interface.
 - `TidemarkCore` holds the readers, history, and formatting. `SystemSampler` is an actor that owns the
@@ -68,13 +122,10 @@ build/Tidemark.app/Contents/MacOS/Tidemark --render-previews previews
 Top processes come from `/usr/bin/top`, which runs only while the CPU or memory dropdown is open. An ordinary app cannot
 read other users' processes itself.
 
-Use `@ViewState` rather than `@State` in views: the macro behind `@State` ships only with Xcode.
+## Credits
 
-## Limitations
-
-- History is kept in memory, so it restarts with the app.
-- There is no weather, fan control, or public IP address lookup.
-- Temperatures use a private interface, which rules out the Mac App Store and could break in a macOS update.
+This app was *inspired* by iStat Menus, but is entirely separate: it has its own code and artwork, and is not affiliated
+with Bjango.
 
 ## Licence
 

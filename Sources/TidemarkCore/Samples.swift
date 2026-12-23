@@ -73,10 +73,11 @@ public struct NetworkSample: Sendable {
         public let sent: UInt64
     }
 
+    /// The interfaces that have an address, starting with the primary one.
     public let interfaces: [Interface]
-
-    public var downloadRate: Double { interfaces.reduce(0) { $0 + $1.downloadRate } }
-    public var uploadRate: Double { interfaces.reduce(0) { $0 + $1.uploadRate } }
+    /// Totals across all hardware, including interfaces that only have an address through a bridge.
+    public let downloadRate: Double
+    public let uploadRate: Double
 }
 
 public struct SensorSample: Sendable {

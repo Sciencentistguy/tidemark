@@ -23,11 +23,9 @@ struct NetworkReader {
             return (name: name, counters: counters, download: download, upload: upload)
         }
 
-        // Traffic on an interface with no known address means that it has just connected.
-        let hasNewConnection = current.contains { $0.download + $0.upload > 0 && addresses[$0.name] == nil }
-        if schedule.isDue(at: time, isOpen: isOpen || hasNewConnection) {
+        if schedule.isDue(at: time, isOpen: isOpen) {
             addresses = readAddresses()
-            primary = readPrimaryInterface()
+            primary = readActiveInterfaces().first { counters[$0] != nil }
         }
 
         let interfaces = current.compactMap { name, counters, download, upload -> NetworkSample.Interface? in
@@ -37,12 +35,22 @@ struct NetworkReader {
                 downloadRate: download, uploadRate: upload, received: counters.received, sent: counters.sent
             )
         }
-        return NetworkSample(interfaces: interfaces.sorted { ($0.isPrimary ? 0 : 1, $0.id) < ($1.isPrimary ? 0 : 1, $1.id) })
+        let hardware = current.filter { Self.isHardware($0.name) }
+        return NetworkSample(
+            interfaces: interfaces.sorted { ($0.isPrimary ? 0 : 1, $0.id) < ($1.isPrimary ? 0 : 1, $1.id) },
+            downloadRate: hardware.map(\.download).reduce(0, +),
+            uploadRate: hardware.map(\.upload).reduce(0, +)
+        )
     }
 
-    /// Tunnels and bridges are left out, since their traffic also crosses a hardware interface.
+    /// Only hardware counts towards the totals, since bridged and tunnelled traffic also crosses a hardware interface.
     static func isHardware(_ name: String) -> Bool {
         name.hasPrefix("en") || name.hasPrefix("pdp_ip")
+    }
+
+    /// Bridges are listed because they hold the address for their members.
+    static func isListed(_ name: String) -> Bool {
+        isHardware(name) || name.hasPrefix("bridge")
     }
 
     private func readCounters() -> [String: (received: UInt64, sent: UInt64)] {
@@ -66,7 +74,7 @@ struct NetworkReader {
                 var nameBuffer = [CChar](repeating: 0, count: Int(IF_NAMESIZE))
                 guard if_indextoname(UInt32(message.ifm_index), &nameBuffer) != nil else { continue }
                 let name = String(cString: nameBuffer)
-                guard Self.isHardware(name) else { continue }
+                guard Self.isListed(name) else { continue }
                 counters[name] = (message.ifm_data.ifi_ibytes, message.ifm_data.ifi_obytes)
             }
         }
@@ -102,8 +110,17 @@ struct NetworkReader {
         }
     }
 
-    private func readPrimaryInterface() -> String? {
-        let state = SCDynamicStoreCopyValue(nil, "State:/Network/Global/IPv4" as CFString) as? [String: Any]
-        return state?["PrimaryInterface"] as? String
+    /// Active interfaces in order of preference. The first can be a VPN's tunnel, followed by the hardware beneath it.
+    private func readActiveInterfaces() -> [String] {
+        func value(_ key: String) -> [String: Any] {
+            SCDynamicStoreCopyValue(nil, key as CFString) as? [String: Any] ?? [:]
+        }
+        let families = ["IPv4", "IPv6"]
+        let primaries = families.map { value("State:/Network/Global/\($0)")["PrimaryInterface"] }
+        let services = value("Setup:/Network/Global/IPv4")["ServiceOrder"] as? [String] ?? []
+        let others = services.flatMap { service in
+            families.map { value("State:/Network/Service/\(service)/\($0)")["InterfaceName"] }
+        }
+        return (primaries + others).compactMap { $0 as? String }
     }
 }

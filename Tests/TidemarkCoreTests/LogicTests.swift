@@ -94,6 +94,16 @@ private let epoch = Date(timeIntervalSince1970: 1_800_000_000)
     }
 }
 
+@Suite struct NetworkTests {
+    @Test(arguments: [
+        ("en0", true, true), ("pdp_ip0", true, true), ("bridge0", false, true), ("utun3", false, false), ("lo0", false, false),
+    ])
+    func interfaceKinds(name: String, isHardware: Bool, isListed: Bool) {
+        #expect(NetworkReader.isHardware(name) == isHardware)
+        #expect(NetworkReader.isListed(name) == isListed)
+    }
+}
+
 @Suite struct ParsingTests {
     @Test func topUsesTheSecondSample() {
         let output = """

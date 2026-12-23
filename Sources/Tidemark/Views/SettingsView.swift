@@ -63,14 +63,18 @@ private struct MenuBarSettings: View {
 
 private struct GeneralSettings: View {
     @Binding var settings: AppSettings
-    @ViewState private var opensAtLogin = SMAppService.mainApp.status == .enabled
+    @ViewState private var loginStatus = SMAppService.mainApp.status
     @ViewState private var loginError: String?
 
     var body: some View {
         Form {
             Section {
-                Toggle("Open at login", isOn: $opensAtLogin)
-                    .onChange(of: opensAtLogin) { _, isEnabled in setOpensAtLogin(isEnabled) }
+                Toggle("Open at login", isOn: opensAtLogin)
+                if loginStatus == .requiresApproval {
+                    LabeledContent("Waiting for your approval in System Settings") {
+                        Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }
+                    }
+                }
                 if let loginError { Text(loginError).foregroundStyle(Theme.critical) }
             }
             Section {
@@ -89,17 +93,26 @@ private struct GeneralSettings: View {
                 }
             }
         }
+        // The user may have just come back from approving it.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            loginStatus = SMAppService.mainApp.status
+        }
     }
 
-    private func setOpensAtLogin(_ isEnabled: Bool) {
-        let service = SMAppService.mainApp
-        guard isEnabled != (service.status == .enabled) else { return }
-        do {
-            try isEnabled ? service.register() : service.unregister()
+    /// On while approval is pending too, so that turning it off withdraws the request.
+    private var opensAtLogin: Binding<Bool> {
+        Binding {
+            loginStatus == .enabled || loginStatus == .requiresApproval
+        } set: { isOn in
+            let service = SMAppService.mainApp
             loginError = nil
-        } catch {
-            loginError = error.localizedDescription
-            opensAtLogin = service.status == .enabled
+            do {
+                try isOn ? service.register() : service.unregister()
+            } catch {
+                // Registering reports an error when it needs approval, which has its own message.
+                if service.status != .requiresApproval { loginError = error.localizedDescription }
+            }
+            loginStatus = service.status
         }
     }
 }

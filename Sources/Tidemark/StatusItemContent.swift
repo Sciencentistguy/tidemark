@@ -10,7 +10,7 @@ struct StatusItemContent: Equatable {
     private var symbolName: String?
     private var graph: [Double]?
     private var lines: [String] = []
-    /// The widest text expected, so that items to the left do not shift as values change.
+    /// Reserves room for values that change often, so that items to the left do not keep shifting.
     private var widestLine = ""
     let accessibilityLabel: String
 
@@ -43,9 +43,9 @@ struct StatusItemContent: Equatable {
             return (lines, "↓ 888 MB/s")
         }
         switch monitor {
-        case .cpu: return ([snapshot.cpu.map { Format.percent($0.total) } ?? "–"], "100%")
-        case .gpu: return ([snapshot.gpu.map { Format.percent($0.usage) } ?? "–"], "100%")
-        case .memory: return ([snapshot.memory?.pressure.map(Format.percent) ?? "–"], "100%")
+        case .cpu: return ([snapshot.cpu.map { Format.percent($0.total) } ?? "–"], "88%")
+        case .gpu: return ([snapshot.gpu.map { Format.percent($0.usage) } ?? "–"], "88%")
+        case .memory: return ([snapshot.memory?.pressure.map(Format.percent) ?? "–"], "")
         case .disk:
             return rates(("R", snapshot.disk?.readRate), ("W", snapshot.disk?.writeRate), inBits: false)
         case .network:
@@ -56,8 +56,8 @@ struct StatusItemContent: Equatable {
         case .sensors:
             let temperature = snapshot.sensors?.headlineTemperature
             let text = temperature.map { Format.temperature($0, unit: settings.temperatureUnit) } ?? "–"
-            return ([text], settings.temperatureUnit == .celsius ? "88°" : "188°")
-        case .battery: return ([snapshot.battery.map { Format.percent($0.charge) } ?? "–"], "100%")
+            return ([text], "")
+        case .battery: return ([snapshot.battery.map { Format.percent($0.charge) } ?? "–"], "")
         case .clock:
             let formatter = DateFormatter()
             formatter.dateFormat = settings.clockFormat
@@ -130,7 +130,7 @@ struct StatusItemContent: Equatable {
             for (index, text) in texts.enumerated() {
                 let size = text.size()
                 let bottom = Self.height - lineHeight * Double(index + 1)
-                text.draw(at: NSPoint(x: x + textWidth - size.width, y: bottom + (lineHeight - size.height) / 2))
+                text.draw(at: NSPoint(x: x, y: bottom + (lineHeight - size.height) / 2))
             }
             return true
         }

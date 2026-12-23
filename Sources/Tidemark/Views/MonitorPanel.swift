@@ -83,21 +83,30 @@ struct MonitorPanel: View {
     private func chart(
         _ series: [(name: String, metric: Metric)], maximum: Double? = nil, format: @escaping (Double) -> String
     ) -> some View {
-        let colors = [Theme.first, Theme.second]
-        return VStack(spacing: 6) {
-            HistoryChart(
-                series: zip(series, colors).map { series, color in
-                    ChartSeries(name: series.name, color: color, points: store.points(series.metric, in: range))
-                },
-                range: range, end: store.lastUpdate, maximum: maximum, format: format
-            )
-            Picker("Range", selection: $range) {
-                ForEach(HistoryRange.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .controlSize(.small)
+        VStack(spacing: 6) {
+            plot(series, maximum: maximum, format: format)
+            rangePicker
         }
+    }
+
+    private func plot(
+        _ series: [(name: String, metric: Metric)], maximum: Double? = nil, format: @escaping (Double) -> String
+    ) -> some View {
+        HistoryChart(
+            series: zip(series, [Theme.first, Theme.second]).map { series, color in
+                ChartSeries(name: series.name, color: color, points: store.points(series.metric, in: range))
+            },
+            range: range, end: store.lastUpdate, maximum: maximum, format: format
+        )
+    }
+
+    private var rangePicker: some View {
+        Picker("Range", selection: $range) {
+            ForEach(HistoryRange.allCases) { Text($0.rawValue).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .controlSize(.small)
     }
 
     @ViewBuilder
@@ -127,10 +136,11 @@ struct MonitorPanel: View {
     @ViewBuilder
     private func memoryContent(_ memory: MemorySample) -> some View {
         PanelSection(title: "Pressure: \(memory.pressureLevel.rawValue.lowercased())") {
-            chart([("Pressure", .memoryPressure)], maximum: 1, format: Format.percent)
+            plot([("Pressure", .memoryPressure)], maximum: 1, format: Format.percent)
         }
         let physical = Double(memory.physical)
         PanelSection(title: "Used: \(Format.memory(memory.used)) of \(Format.memory(memory.physical))") {
+            chart([("Used", .memoryUsed)], maximum: 1, format: Format.percent)
             Meter(segments: [
                 .init(fraction: Double(memory.app) / physical, color: Theme.first),
                 .init(fraction: Double(memory.wired) / physical, color: Theme.second),

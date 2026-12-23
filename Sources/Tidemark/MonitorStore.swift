@@ -3,7 +3,7 @@ import Observation
 import TidemarkCore
 
 enum Metric: Hashable {
-    case cpuUser, cpuSystem, cpuTotal, gpu, memoryPressure
+    case cpuUser, cpuSystem, cpuTotal, gpu, memoryPressure, memoryUsed
     case diskRead, diskWrite, networkDown, networkUp
     case temperature, charge
 }
@@ -66,6 +66,7 @@ final class MonitorStore {
             .cpuTotal: snapshot.cpu?.total,
             .gpu: snapshot.gpu?.usage,
             .memoryPressure: snapshot.memory?.pressure,
+            .memoryUsed: snapshot.memory?.usedFraction,
             .diskRead: snapshot.disk?.readRate,
             .diskWrite: snapshot.disk?.writeRate,
             .networkDown: snapshot.network?.downloadRate,

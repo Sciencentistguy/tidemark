@@ -40,6 +40,7 @@ public struct MemorySample: Sendable {
     public let pressureLevel: PressureLevel
 
     public var used: UInt64 { min(app + wired + compressed, physical) }
+    public var usedFraction: Double { physical == 0 ? 0 : Double(used) / Double(physical) }
     public var free: UInt64 { physical - min(used + cached, physical) }
 }
 

@@ -8,7 +8,7 @@
 CF_ASSUME_NONNULL_BEGIN
 
 /// Swift 6 rejects the mutable global behind `mach_task_self()`.
-static inline mach_port_t CSensorsTaskSelf(void) { return mach_task_self(); }
+mach_port_t CSensorsTaskSelf(void);
 
 /// Returns 0 when the SMC cannot be opened.
 io_connect_t CSensorsSMCOpen(void);

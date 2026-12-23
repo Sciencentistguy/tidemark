@@ -1,0 +1,26 @@
+[package]
+name = "csensors"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MPL-2.0"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+libc = { version = "0.2", default-features = false }
+objc2-core-foundation = { version = "0.3", default-features = false, features = [
+    "std",
+    "CFArray",
+    "CFDictionary",
+    "CFNumber",
+    "CFString",
+] }
+objc2-io-kit = { version = "0.3", default-features = false, features = ["std", "hidsystem", "libc"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"

@@ -6,11 +6,13 @@ let package = Package(
     platforms: [.macOS(.v15)],
     products: [.executable(name: "Tidemark", targets: ["Tidemark"])],
     targets: [
+        // A Rust library, which Cargo must build first: scripts/swiftpm.sh does so.
+        .systemLibrary(name: "CSensors"),
         .target(
-            name: "CSensors",
-            linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("CoreFoundation")]
+            name: "TidemarkCore",
+            dependencies: ["CSensors"],
+            linkerSettings: [.unsafeFlags(["-L\(Context.packageDirectory)/.build/cargo/release"])]
         ),
-        .target(name: "TidemarkCore", dependencies: ["CSensors"]),
         .executableTarget(name: "Tidemark", dependencies: ["TidemarkCore"]),
         .testTarget(name: "TidemarkCoreTests", dependencies: ["TidemarkCore"]),
     ],

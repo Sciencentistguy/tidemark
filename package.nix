@@ -3,6 +3,9 @@
   swiftPackages,
   swift,
   swiftpm,
+  cargo,
+  rustc,
+  rustPlatform,
   apple-sdk_27,
   cctools,
   makeWrapper,
@@ -25,13 +28,23 @@ swiftPackages.stdenv.mkDerivation {
     ];
   };
 
+  cargoRoot = "Sources/CSensors";
+  cargoDeps = rustPlatform.importCargoLock { lockFile = ./Sources/CSensors/Cargo.lock; };
+
   nativeBuildInputs = [
     swift
     swiftpm
+    cargo
+    rustc
+    rustPlatform.cargoSetupHook
     makeWrapper
     rcodesign
   ];
   buildInputs = [ apple-sdk_27 ];
+
+  preBuild = ''
+    cargo build --release --offline --manifest-path $cargoRoot/Cargo.toml --target-dir .build/cargo
+  '';
 
   postBuild = ''
     swiftc -target arm64-apple-macos15.0 scripts/make-icon.swift -o make-icon

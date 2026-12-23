@@ -1,0 +1,7 @@
+module CSensors {
+    header "CSensors.h"
+    link "csensors"
+    link framework "CoreFoundation"
+    link framework "IOKit"
+    export *
+}

@@ -43,7 +43,8 @@ Tidemark can be built with the bundled script, or with Nix.
 
 ### From source
 
-You need Swift 6.2 or later. The Command Line Tools are enough; Xcode is not needed.
+You need Swift 6.2 or later, and [Rust](https://rustup.rs) 1.85 or later. The Command Line Tools are enough; Xcode is
+not needed. If Cargo is missing but Nix is installed, the script gets Cargo from Nixpkgs.
 
 ```sh
 git clone https://github.com/Sciencentistguy/tidemark.git
@@ -105,7 +106,8 @@ build/Tidemark.app/Contents/MacOS/Tidemark --render-previews previews
 
 ### Design
 
-- `CSensors` is a C shim for the SMC and the private HID temperature interface.
+- `CSensors` is a small Rust library for the SMC and the private HID temperature interface. Swift calls it through a C
+  header. `scripts/swiftpm.sh` builds it before running SwiftPM, so use that rather than `swift build`.
 - `TidemarkCore` holds the readers, history, and formatting. `SystemSampler` is an actor that owns the
   readers, and samples only the monitors that are visible. While a dropdown is closed,
   its details are refreshed every 30 seconds, because only the menu bar figures need to be current.

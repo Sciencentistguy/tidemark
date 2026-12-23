@@ -47,9 +47,7 @@ final class MonitorStore {
     }
 
     func update() async {
-        let settings = preferences.settings
-        let alerting = settings.alerts.filter(\.isEnabled).map(\.metric.monitor)
-        let monitors = settings.enabledMonitors.union(alerting).union(openMonitor.map { [$0] } ?? [])
+        let monitors = preferences.settings.enabledMonitors.union(openMonitor.map { [$0] } ?? [])
         let snapshot = await sampler.sample(monitors)
         self.snapshot = snapshot
         lastUpdate = .now

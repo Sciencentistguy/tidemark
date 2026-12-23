@@ -75,54 +75,6 @@ private let epoch = Date(timeIntervalSince1970: 1_800_000_000)
     }
 }
 
-@Suite struct AlertTests {
-    private func snapshot(memoryUsed percent: UInt64) -> Snapshot {
-        var snapshot = Snapshot()
-        snapshot.memory = MemorySample(
-            physical: 100, app: percent, wired: 0, compressed: 0, cached: 0, swapUsed: 0,
-            pressure: nil, pressureLevel: .normal
-        )
-        return snapshot
-    }
-
-    private func snapshot(charge: Double, isOnMains: Bool) -> Snapshot {
-        var snapshot = Snapshot()
-        snapshot.battery = BatterySample(
-            charge: charge, isCharging: isOnMains, isOnMains: isOnMains, timeRemaining: nil,
-            health: nil, cycleCount: nil, power: nil
-        )
-        return snapshot
-    }
-
-    @Test func firesOncePerSustainedBreach() {
-        let rule = AlertRule(metric: .memory, threshold: 90, sustainedSeconds: 10)
-        var evaluator = AlertEvaluator()
-        let timeline: [(Double, UInt64, Bool)] = [
-            (0, 95, false), (5, 50, false), (10, 95, false), (15, 95, false), (20, 95, true),
-            (30, 95, false), (31, 50, false), (32, 95, false), (42, 95, true),
-        ]
-        for (time, percent, fires) in timeline {
-            let fired = evaluator.evaluate([rule], snapshot: snapshot(memoryUsed: percent), at: epoch + time)
-            #expect(fired.isEmpty != fires, "at \(time)s")
-        }
-    }
-
-    @Test func batteryFiresBelowThresholdOnlyWhenUnplugged() {
-        let rule = AlertRule(metric: .battery, threshold: 20, sustainedSeconds: 0)
-        var evaluator = AlertEvaluator()
-        #expect(evaluator.evaluate([rule], snapshot: snapshot(charge: 0.1, isOnMains: true), at: epoch).isEmpty)
-        #expect(evaluator.evaluate([rule], snapshot: snapshot(charge: 0.5, isOnMains: false), at: epoch).isEmpty)
-        #expect(evaluator.evaluate([rule], snapshot: snapshot(charge: 0.1, isOnMains: false), at: epoch) == [rule])
-    }
-
-    @Test func disabledRulesStaySilent() {
-        var rule = AlertRule(metric: .memory, sustainedSeconds: 0)
-        rule.isEnabled = false
-        var evaluator = AlertEvaluator()
-        #expect(evaluator.evaluate([rule], snapshot: snapshot(memoryUsed: 99), at: epoch).isEmpty)
-    }
-}
-
 @Suite struct ParsingTests {
     @Test func topUsesTheSecondSample() {
         let output = """

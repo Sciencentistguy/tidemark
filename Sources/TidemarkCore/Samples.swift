@@ -41,7 +41,6 @@ public struct MemorySample: Sendable {
 
     public var used: UInt64 { min(app + wired + compressed, physical) }
     public var free: UInt64 { physical - min(used + cached, physical) }
-    public var usedFraction: Double { physical == 0 ? 0 : Double(used) / Double(physical) }
 }
 
 public struct DiskSample: Sendable {
@@ -59,8 +58,6 @@ public struct DiskSample: Sendable {
     public let readRate: Double
     public let writeRate: Double
     public let volumes: [Volume]
-
-    public var startupVolume: Volume? { volumes.first { $0.id == "/" } }
 }
 
 public struct NetworkSample: Sendable {

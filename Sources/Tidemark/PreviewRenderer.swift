@@ -13,7 +13,6 @@ enum PreviewRenderer {
             preferences.settings[monitor].showsGraph = true
         }
         preferences.settings.worldClocks = ["Asia/Tokyo", "America/New_York"]
-        preferences.settings.alerts = [AlertRule(metric: .cpu), AlertRule(metric: .diskFree)]
 
         let store = MonitorStore(preferences: preferences)
         for _ in 0..<12 {

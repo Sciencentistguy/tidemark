@@ -7,7 +7,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var store = MonitorStore(preferences: preferences)
     private lazy var settingsWindow = SettingsWindowController(preferences: preferences)
     private var statusItems: [Monitor: StatusItemController] = [:]
-    private let alerts = AlertNotifier()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let arguments = CommandLine.arguments
@@ -38,7 +37,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func storeDidUpdate() {
         statusItems.values.forEach { $0.refresh() }
-        alerts.process(preferences.settings, snapshot: store.snapshot)
     }
 
     private func preferencesDidChange() {
@@ -53,7 +51,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         statusItems.values.forEach { $0.refresh() }
-        alerts.requestAuthorisationIfNeeded(for: preferences.settings)
         if enabled.isEmpty { settingsWindow.show() }
     }
 }

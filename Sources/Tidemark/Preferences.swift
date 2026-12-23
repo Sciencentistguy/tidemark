@@ -22,7 +22,6 @@ struct AppSettings: Codable, Equatable {
     var networkRatesInBits = false
     var clockFormat = "EEE d MMM HH:mm"
     var worldClocks: [String] = []
-    var alerts: [AlertRule] = []
 
     var enabledMonitors: Set<Monitor> {
         Set(items.filter(\.value.isEnabled).keys)
@@ -47,7 +46,6 @@ struct AppSettings: Codable, Equatable {
         read(.networkRatesInBits, into: &networkRatesInBits)
         read(.clockFormat, into: &clockFormat)
         read(.worldClocks, into: &worldClocks)
-        read(.alerts, into: &alerts)
     }
 }
 

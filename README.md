@@ -15,7 +15,7 @@ code and artwork, and is not affiliated with Bjango.
 | Clock | Date and time | Calendar, world clocks |
 
 Each item can show an icon, a graph, text, or any combination. Charts cover the last 3 minutes, hour, or 24 hours, and
-show exact values on hover. Alerts can notify you about CPU, memory, temperature, disk space, and battery charge.
+show exact values on hover.
 
 Tidemark makes no network requests, and does not need administrator rights.
 
@@ -40,8 +40,8 @@ build/Tidemark.app/Contents/MacOS/Tidemark --render-previews previews
 ## Design
 
 - `CSensors` is a C shim for the SMC and the private HID temperature interface.
-- `TidemarkCore` holds the readers, history, formatting, and alert logic. `SystemSampler` is an actor that owns the
-  readers, and samples only the monitors that are visible or have an alert.
+- `TidemarkCore` holds the readers, history, and formatting. `SystemSampler` is an actor that owns the
+  readers, and samples only the monitors that are visible.
 - `Tidemark` is the app. AppKit manages the menu bar items, and SwiftUI draws the dropdowns and settings.
 
 Top processes come from `/usr/bin/top`, which runs only while the CPU or memory dropdown is open. An ordinary app cannot

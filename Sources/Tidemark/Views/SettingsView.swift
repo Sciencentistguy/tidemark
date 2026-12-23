@@ -3,7 +3,7 @@ import SwiftUI
 import TidemarkCore
 
 struct SettingsView: View {
-    enum Tab: String, CaseIterable { case menuBar, general, clock, alerts }
+    enum Tab: String, CaseIterable { case menuBar, general, clock }
 
     @Bindable var preferences: Preferences
     @ViewState private var tab: Tab
@@ -21,8 +21,6 @@ struct SettingsView: View {
                 .tabItem { Label("General", systemImage: "gearshape") }.tag(Tab.general)
             ClockSettings(settings: $preferences.settings)
                 .tabItem { Label("Clock", systemImage: "clock") }.tag(Tab.clock)
-            AlertSettings(settings: $preferences.settings)
-                .tabItem { Label("Alerts", systemImage: "bell") }.tag(Tab.alerts)
         }
         .formStyle(.grouped)
         .padding(.top, 10)
@@ -144,66 +142,6 @@ private struct ClockSettings: View {
         let formatter = DateFormatter()
         formatter.dateFormat = format
         return formatter.string(from: .now)
-    }
-}
-
-private struct AlertSettings: View {
-    @Binding var settings: AppSettings
-
-    var body: some View {
-        Form {
-            Section {
-                ForEach($settings.alerts) { $rule in
-                    AlertRow(rule: $rule, unit: settings.temperatureUnit) {
-                        settings.alerts.removeAll { $0.id == rule.id }
-                    }
-                }
-                Menu("Add alert") {
-                    ForEach(AlertMetric.allCases) { metric in
-                        Button(metric.title) { settings.alerts.append(AlertRule(metric: metric)) }
-                    }
-                }
-                .fixedSize()
-            } footer: {
-                Text("Each alert notifies you once, then again only after the value has recovered.")
-                    .foregroundStyle(.secondary)
-            }
-        }
-    }
-}
-
-private struct AlertRow: View {
-    @Binding var rule: AlertRule
-    let unit: TemperatureUnit
-    let remove: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading) {
-            HStack {
-                Toggle(rule.metric.title, isOn: $rule.isEnabled)
-                RemoveButton(action: remove)
-            }
-            HStack {
-                let direction = rule.metric.firesWhenBelow ? "Below" : "Above"
-                Text("\(direction) \(rule.metric.describe(rule.threshold, unit: unit))")
-                    .monospacedDigit().frame(width: 90, alignment: .leading)
-                Slider(value: $rule.threshold, in: 5...(rule.metric == .temperature ? 110 : 100)) {
-                    Text("Threshold")
-                }
-                .labelsHidden()
-                .onChange(of: rule.threshold) { _, threshold in rule.threshold = (threshold / 5).rounded() * 5 }
-                Text("for")
-                Picker("Duration", selection: $rule.sustainedSeconds) {
-                    Text("0 seconds").tag(0.0)
-                    Text("30 seconds").tag(30.0)
-                    Text("1 minute").tag(60.0)
-                    Text("5 minutes").tag(300.0)
-                }
-                .labelsHidden()
-                .fixedSize()
-            }
-            .disabled(!rule.isEnabled)
-        }
     }
 }
 

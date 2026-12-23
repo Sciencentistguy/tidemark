@@ -19,7 +19,7 @@ import Testing
         #expect(memory.used > 0 && memory.used <= memory.physical)
         #expect((0...1).contains(try #require(memory.pressure)))
 
-        let startup = try #require(snapshot.disk?.startupVolume)
+        let startup = try #require(snapshot.disk?.volumes.first { $0.id == "/" })
         #expect((0...1).contains(startup.usedFraction))
         if let battery = snapshot.battery { #expect((0...1).contains(battery.charge)) }
     }

@@ -46,6 +46,8 @@ Tidemark can be built with the bundled script, or with Nix.
 You need Swift 6.2 or later, and [Rust](https://rustup.rs) 1.85 or later. The Command Line Tools are enough; Xcode is
 not needed. If Cargo is missing but Nix is installed, the script gets Cargo from Nixpkgs.
 
+Note: Tidemark was developed on Apple Silicon. Building from source on an Intel Mac is untested, but should work.
+
 ```sh
 git clone https://github.com/Sciencentistguy/tidemark.git
 cd tidemark
@@ -67,7 +69,6 @@ To build it using nix:
 ```sh
 nix build github:Sciencentistguy/tidemark
 ```
-
 
 To install it with nix-darwin, add the flake as an input and `inputs.tidemark.packages.aarch64-darwin.tidemark` to
 `environment.systemPackages`.

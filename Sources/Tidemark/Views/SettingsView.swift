@@ -66,10 +66,19 @@ private struct GeneralSettings: View {
     @ViewState private var loginStatus = SMAppService.mainApp.status
     @ViewState private var loginError: String?
 
+    /// macOS ties a login item to the signature of the copy that registered it. Copies in the store are signed ad hoc, so
+    /// registering one can stop other copies from registering.
+    private static let runsFromNixStore = Bundle.main.bundleURL.resolvingSymlinksInPath().path.hasPrefix("/nix/store/")
+
     var body: some View {
         Form {
             Section {
                 Toggle("Open at login", isOn: opensAtLogin)
+                    .disabled(Self.runsFromNixStore && !opensAtLogin.wrappedValue)
+                if Self.runsFromNixStore {
+                    Text("To open Tidemark at login, install it in Applications and open that copy.")
+                        .foregroundStyle(.secondary)
+                }
                 if loginStatus == .requiresApproval {
                     LabeledContent("Waiting for your approval in System Settings") {
                         Button("Open Login Items") { SMAppService.openSystemSettingsLoginItems() }

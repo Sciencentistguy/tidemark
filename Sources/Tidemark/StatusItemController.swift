@@ -10,6 +10,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private let openSettings: () -> Void
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var popover: NSPopover?
+    private var lastClosed: TimeInterval = 0
     private var clockTask: Task<Void, Never>?
     private var displayed: StatusItemContent?
 
@@ -19,16 +20,25 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         self.preferences = preferences
         self.openSettings = openSettings
         super.init()
-        item.autosaveName = "tidemark.\(monitor.rawValue)"
+        item.autosaveName = autosaveName
         item.button?.target = self
         item.button?.action = #selector(togglePopover)
+        // The press that dismisses an open dropdown must also be the one handled here. Acting on release would reopen it.
+        item.button?.sendAction(on: .leftMouseDown)
         if monitor == .clock { startClock() }
     }
+
+    private var autosaveName: String { "tidemark.\(monitor.rawValue)" }
 
     func remove() {
         clockTask?.cancel()
         popover?.close()
+
+        // macOS forgets where the user dragged an item once it is removed, so put that back for next time.
+        let positionKey = "NSStatusItem Preferred Position \(autosaveName)"
+        let position = UserDefaults.standard.object(forKey: positionKey)
         NSStatusBar.system.removeStatusItem(item)
+        if let position { UserDefaults.standard.set(position, forKey: positionKey) }
     }
 
     func refresh() {
@@ -47,7 +57,8 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
             popover.close()
             return
         }
-        guard let button = item.button else { return }
+        // Without a closing animation, the dropdown is already gone by the time the press that dismissed it arrives.
+        guard ProcessInfo.processInfo.systemUptime - lastClosed > 0.2, let button = item.button else { return }
         store.openMonitor = monitor
 
         let view = MonitorPanel(monitor: monitor, store: store, preferences: preferences) { [weak self] in
@@ -68,6 +79,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
 
     func popoverDidClose(_ notification: Notification) {
         popover = nil
+        lastClosed = ProcessInfo.processInfo.systemUptime
         // Another item's dropdown may already have opened.
         if store.openMonitor == monitor { store.openMonitor = nil }
     }

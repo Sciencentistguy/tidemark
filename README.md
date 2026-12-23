@@ -14,16 +14,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/gpu-dark.png">
-    <img src="docs/images/gpu-light.png" alt="GPU dropdown, with a usage chart, renderer, tiler, and memory in use" width="260">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/sensors-dark.png">
-    <img src="docs/images/sensors-light.png" alt="Sensors dropdown, with a temperature chart, temperatures, fan speeds, and system power" width="260">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/clock-dark.png">
-    <img src="docs/images/clock-light.png" alt="Clock dropdown, with a calendar and world clocks" width="260">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/dropdowns-dark.png">
+    <img src="docs/images/dropdowns-light.png" alt="Three dropdowns: GPU, with a usage chart; Sensors, with temperatures, fan speeds, and system power; and Clock, with a calendar and world clocks" width="810">
   </picture>
 </p>
 

@@ -39,17 +39,27 @@ struct DiskReader {
         return transport?["Physical Interconnect"] as? String == "Virtual Interface"
     }
 
+    /// Uses the kernel's mount table, because asking about a network volume can block until its server responds.
+    private static func localVolumes() -> [URL] {
+        var mounts: UnsafeMutablePointer<statfs>?
+        let count = getmntinfo_r_np(&mounts, MNT_NOWAIT)
+        guard count > 0, let mounts else { return [] }
+        defer { free(mounts) }
+        return UnsafeBufferPointer(start: mounts, count: Int(count)).compactMap { mount in
+            let flags = Int32(bitPattern: mount.f_flags)
+            guard flags & MNT_LOCAL != 0, flags & MNT_DONTBROWSE == 0 else { return nil }
+            let path = withUnsafeBytes(of: mount.f_mntonname) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+            return URL(filePath: path, directoryHint: .isDirectory)
+        }
+    }
+
     private func readVolumes() -> [DiskSample.Volume] {
         let keys: Set<URLResourceKey> = [
-            .volumeNameKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey, .volumeIsLocalKey,
+            .volumeNameKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey,
             .volumeAvailableCapacityForImportantUsageKey,
         ]
-        let urls = FileManager.default.mountedVolumeURLs(
-            includingResourceValuesForKeys: Array(keys), options: .skipHiddenVolumes
-        ) ?? []
-        return urls.compactMap { url in
+        return Self.localVolumes().compactMap { url in
             guard let values = try? url.resourceValues(forKeys: keys),
-                  values.volumeIsLocal == true,
                   let capacity = values.volumeTotalCapacity, capacity > 0
             else { return nil }
             // The "important usage" figure includes purgeable space, but is zero on some file systems.

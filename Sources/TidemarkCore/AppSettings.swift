@@ -33,6 +33,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var updateInterval = 2.0
     public var temperatureUnit = TemperatureUnit.celsius
     public var networkRatesInBits = false
+    public var animatesDropdowns = true
     public var clockFormat = "EEE d MMM HH:mm"
     public var worldClocks: [String] = []
 
@@ -57,6 +58,7 @@ public struct AppSettings: Codable, Equatable, Sendable {
         container.read(.updateInterval, into: &updateInterval)
         container.read(.temperatureUnit, into: &temperatureUnit)
         container.read(.networkRatesInBits, into: &networkRatesInBits)
+        container.read(.animatesDropdowns, into: &animatesDropdowns)
         container.read(.clockFormat, into: &clockFormat)
         container.read(.worldClocks, into: &worldClocks)
     }

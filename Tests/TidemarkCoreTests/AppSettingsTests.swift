@@ -11,6 +11,7 @@ import Testing
         var settings = AppSettings()
         settings[.gpu].isEnabled = true
         settings.worldClocks = ["Asia/Tokyo"]
+        settings.animatesDropdowns = false
         #expect(try JSONDecoder().decode(AppSettings.self, from: JSONEncoder().encode(settings)) == settings)
     }
 
@@ -19,6 +20,7 @@ import Testing
         {"updateInterval": 5, "items": {"gpu": {"isEnabled": true}, "cpu": {"isEnabled": false}, "weather": {"isEnabled": true}}}
         """)
         #expect(settings.updateInterval == 5)
+        #expect(settings.animatesDropdowns)
         #expect(settings[.gpu].isEnabled && settings[.gpu].showsIcon)
         #expect(!settings[.cpu].isEnabled)
         #expect(settings[.memory] == AppSettings()[.memory])

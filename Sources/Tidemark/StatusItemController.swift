@@ -70,6 +70,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         let popover = NSPopover()
         popover.contentViewController = controller
         popover.behavior = .transient
+        popover.animates = preferences.settings.animatesDropdowns
         popover.delegate = self
         self.popover = popover
         NSApp.activate()

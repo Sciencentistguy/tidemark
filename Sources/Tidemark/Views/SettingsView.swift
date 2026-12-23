@@ -92,6 +92,9 @@ private struct GeneralSettings: View {
                     Text("Bits per second").tag(true)
                 }
             }
+            Section {
+                Toggle("Animate dropdowns", isOn: $settings.animatesDropdowns)
+            }
         }
         // The user may have just come back from approving it.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

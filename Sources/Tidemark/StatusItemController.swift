@@ -10,6 +10,7 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
     private let openSettings: () -> Void
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private var popover: NSPopover?
+    private var dismissal: DropdownDismissal?
     private var lastClosed: TimeInterval = 0
     private var clockTask: Task<Void, Never>?
     private var displayed: StatusItemContent?
@@ -69,13 +70,20 @@ final class StatusItemController: NSObject, NSPopoverDelegate {
         controller.sizingOptions = .preferredContentSize
         let popover = NSPopover()
         popover.contentViewController = controller
-        popover.behavior = .transient
+        popover.behavior = .applicationDefined
         popover.animates = preferences.settings.animatesDropdowns
         popover.delegate = self
         self.popover = popover
         NSApp.activate()
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-        popover.contentViewController?.view.window?.makeKey()
+        let window = popover.contentViewController?.view.window
+        window?.makeKey()
+        dismissal = DropdownDismissal(of: window) { [weak popover] in popover?.close() }
+    }
+
+    func popoverWillClose(_ notification: Notification) {
+        dismissal?.stop()
+        dismissal = nil
     }
 
     func popoverDidClose(_ notification: Notification) {
